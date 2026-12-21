@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PitEngineer — Interactive Architecture & Capability Diagrams</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --card: #161b22;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #58a6ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    main { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    p.lead { margin: 0 0 28px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    a.card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .tag { font-size: 0.78rem; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .card h2 { margin: 6px 0 8px; font-size: 1.15rem; }
+    .card p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    footer { margin-top: 32px; font-size: 0.9rem; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PitEngineer Interactive Diagrams</h1>
+    <p class="lead">点击任意卡片打开可缩放、支持深浅色切换与源码跳转的交互式架构图与功能树。</p>
+    <div class="grid">
+      <a class="card" href="diagrams/interactive/architecture-zh.html">
+        <div class="tag">中文 · 系统架构</div>
+        <h2>系统架构图（Dual SQLite v2 + 本地语音）</h2>
+        <p>展示 60Hz SDK、WPF、互动协调层、双轮问答编排、四道安全校验与内存／硬盘双 SQLite。</p>
+      </a>
+      <a class="card" href="diagrams/interactive/features-zh.html">
+        <div class="tag">中文 · 功能层</div>
+        <h2>赛道工程师功能层能力树</h2>
+        <p>六大能力域与 24 项核心功能，支持分支折叠、搜索与点击节点查看对应源码。</p>
+      </a>
+      <a class="card" href="diagrams/interactive/architecture-en.html">
+        <div class="tag">English · Architecture</div>
+        <h2>System Architecture (Dual SQLite v2 + Local Voice)</h2>
+        <p>Interactive map of the 60 Hz SDK, WPF shell, coordinator, two-turn LLM query engine, and safety boundary.</p>
+      </a>
+      <a class="card" href="diagrams/interactive/features-en.html">
+        <div class="tag">English · Capabilities</div>
+        <h2>Race Engineer Capability Layer</h2>
+        <p>Six functional domains and 24 race-engineer capabilities with collapsible branches and source links.</p>
+      </a>
+    </div>
+    <footer>
+      <a href="https://github.com/antKaI117/PitEngineer">← Back to PitEngineer on GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -11,7 +11,7 @@ Hold Push-to-Talk, ask naturally, and hear short radio replies grounded in live 
 [![.NET 8](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4.svg)](#build-from-source)
 [![Dual SQLite v2](https://img.shields.io/badge/SQLite-In--Memory%20%2B%20WAL-003B57.svg)](#system-architecture)
 
-[简体中文](README.md) · **English** · [Download Releases](https://github.com/antKaI117/PitEngineer/releases)
+[简体中文](README.md) · **English** · [Interactive Diagrams](https://antkai117.github.io/PitEngineer/) · [Download Releases](https://github.com/antKaI117/PitEngineer/releases)
 
 </div>
 
@@ -31,13 +31,17 @@ During endurance stints and close wheel-to-wheel battles, you cannot look away t
 
 ## System Architecture
 
-> Generated from repository source with [Archify](https://github.com/tt-a1i/archify); adapts automatically to GitHub Light and Dark themes.
+<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-en.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-en-light.svg">
+    <img alt="PitEngineer System Architecture" src="docs/diagrams/architecture-en-light.svg" width="100%">
+  </picture>
+</a>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-en-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-en-light.svg">
-  <img alt="PitEngineer System Architecture" src="docs/diagrams/architecture-en-light.svg" width="100%">
-</picture>
+<p align="center">
+  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-en.html">Open interactive architecture diagram (zoom, node inspector, theme toggle & source links) ↗</a>
+</p>
 
 ### Layer Responsibilities
 
@@ -53,11 +57,17 @@ During endurance stints and close wheel-to-wheel battles, you cannot look away t
 
 ## Race Engineer Capability Layer
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/features-en-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/features-en-light.svg">
-  <img alt="PitEngineer Race Engineer Capability Layer" src="docs/diagrams/features-en-light.svg" width="100%">
-</picture>
+<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/features-en.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/features-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/features-en-light.svg">
+    <img alt="PitEngineer Race Engineer Capability Layer" src="docs/diagrams/features-en-light.svg" width="100%">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/features-en.html">Open interactive capability tree (collapse branches, search & click nodes for source code) ↗</a>
+</p>
 
 ---
 
@@ -144,7 +154,7 @@ PitEngineer/
 │   └── RenderShellPreview.ps1     # Offline WPF layout render verification script
 ├── voice-server/                  # Local STT / TTS / E5 embedding workers & Python safety tests
 ├── docs/
-│   ├── diagrams/                  # Archify light/dark SVG system architecture & capability trees
+│   ├── diagrams/                  # Bilingual light/dark SVG & interactive HTML diagrams
 │   ├── radio-reply-language-standard.md
 │   └── speech-runtime-separation.md
 ├── scripts/                       # Verification & track-landmark import scripts

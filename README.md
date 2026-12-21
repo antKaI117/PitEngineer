@@ -11,7 +11,7 @@
 [![.NET 8](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4.svg)](#从源码构建与测试)
 [![Dual SQLite v2](https://img.shields.io/badge/SQLite-In--Memory%20%2B%20WAL-003B57.svg)](#系统架构)
 
-**简体中文** · [English](README.en.md) · [下载 Releases](https://github.com/antKaI117/PitEngineer/releases)
+**简体中文** · [English](README.en.md) · [交互式架构图](https://antkai117.github.io/PitEngineer/) · [下载 Releases](https://github.com/antKaI117/PitEngineer/releases)
 
 </div>
 
@@ -31,13 +31,17 @@
 
 ## 系统架构
 
-> 以下架构图由 [Archify](https://github.com/tt-a1i/archify) 基于仓库源码生成，自动适配 GitHub 浅色／深色主题。
+<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-zh.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-zh-light.svg">
+    <img alt="PitEngineer 系统架构图" src="docs/diagrams/architecture-zh-light.svg" width="100%">
+  </picture>
+</a>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-zh-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-zh-light.svg">
-  <img alt="PitEngineer 系统架构图" src="docs/diagrams/architecture-zh-light.svg" width="100%">
-</picture>
+<p align="center">
+  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-zh.html">打开交互式架构图（支持缩放、节点详情、深浅色切换与源码跳转） ↗</a>
+</p>
 
 ### 核心设计要点
 
@@ -53,11 +57,17 @@
 
 ## 赛道工程师功能层
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/features-zh-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/features-zh-light.svg">
-  <img alt="PitEngineer 赛道工程师功能层能力树" src="docs/diagrams/features-zh-light.svg" width="100%">
-</picture>
+<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/features-zh.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/features-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/features-zh-light.svg">
+    <img alt="PitEngineer 赛道工程师功能层能力树" src="docs/diagrams/features-zh-light.svg" width="100%">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/features-zh.html">打开交互式功能层能力树（支持分支折叠、搜索与点击查看源码） ↗</a>
+</p>
 
 ---
 
@@ -145,7 +155,7 @@ PitEngineer/
 │   └── RenderShellPreview.ps1     # 无网络 WPF 界面渲染检查脚本
 ├── voice-server/                  # 本地 STT / TTS / E5 向量 worker 与 Python 安全测试
 ├── docs/
-│   ├── diagrams/                  # Archify 生成的中英文浅／深色 SVG 架构与功能图
+│   ├── diagrams/                  # 中英文浅／深色 SVG 与交互式 HTML 架构／功能图
 │   ├── radio-reply-language-standard.md
 │   └── speech-runtime-separation.md
 ├── scripts/                       # 校验与赛道地标导入脚本
