@@ -150,14 +150,12 @@ PitEngineer/
 │   ├── RaceEngineer.Core/         # Dynamic SDK reader, immutable snapshots, strategy & safety policies
 │   └── RaceEngineer.Persistence/  # winsqlite3 Dual SQLite (WAL + :memory:), 16 views & Authorizer guard
 ├── tests/
-│   ├── RaceEngineer.SmokeTests/   # 100 deterministic tests (strategy, SDK, Dual SQLite, safety)
-│   └── RenderShellPreview.ps1     # Offline WPF layout render verification script
+│   └── RaceEngineer.SmokeTests/   # 100 deterministic tests (strategy, SDK, Dual SQLite, safety)
 ├── voice-server/                  # Local STT / TTS / E5 embedding workers & Python safety tests
 ├── docs/
 │   ├── diagrams/                  # Bilingual light/dark SVG & interactive HTML diagrams
-│   ├── radio-reply-language-standard.md
-│   └── speech-runtime-separation.md
-├── scripts/                       # Verification & track-landmark import scripts
+│   └── radio-reply-language-standard.md
+├── scripts/                       # Track-landmark import script
 ├── THIRD_PARTY_NOTICES.md         # Third-party libraries and model notices
 └── LICENSE                        # GNU General Public License v3.0
 ```

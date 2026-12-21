@@ -1,6 +1,6 @@
 # Local Voice Runtime and Laptop Voice Server
 
-Default game-PC faster-whisper now bypasses this HTTP service: C# calls generic `speech_runtime` workers directly and owns private E5 classification, examples, transcript/speech formatting and query logic. `embedding_runtime` provides vectors only, with no classifier or examples. New offline packages omit the private `voice_server` tree, example/hotword files and this HTTP launcher. Legacy dual-PC and non-default recognizers remain development-only paths; their HTTP behavior is unchanged. See `../docs/speech-runtime-separation.md`. Earlier installers still contain private modules and must not be publicly uploaded; the new packaging layout is not a licence clearance.
+The default local game-PC runtime launches generic `speech_runtime` and `embedding_runtime` workers directly from C#, keeping intent classification, transcript/speech formatting, and query orchestration inside the .NET application. The HTTP voice service remains available for dual-PC setups and non-default recognizers.
 
 The compact telemetry contract is `1.1`. It includes optional short-lived target references and locally authoritative query/decision tool bundles; raw telemetry is never accepted by this service.
 
@@ -16,7 +16,7 @@ Game PC PTT release
   -> 16 kHz mono PCM WAV + versioned local telemetry results
   -> faster-whisper STT
   -> local intent selection
-  -> Poe/OpenAI-compatible LLM wording with numeric allow-list
+  -> OpenAI-compatible LLM wording with numeric allow-list
   -> Piper TTS
   -> FFmpeg radio FX
   -> reply.wav returned to the game PC
@@ -57,15 +57,15 @@ Install the optional local multilingual semantic-intent model once:
 .\download-semantic-model.ps1
 ```
 
-The model is loaded by the local runtime at startup and is queried only when the deterministic router returns `Unknown`. It maps paraphrased English, Chinese and mixed-language driver questions to the existing `EngineerIntent` and returns the Top-3 scored candidates. The app applies the final score and first-versus-second margin gate; low-score or ambiguous classifications remain `Unknown` and retain the one-call Poe fallback. Accepted results still execute the same local strategy tools and pass through the existing number and decision guards. The UI reports all three candidates, their scores, the margin, the selected intent and inference time.
+The model is loaded by the local runtime at startup and is queried only when the deterministic router returns `Unknown`. It maps paraphrased English, Chinese and mixed-language driver questions to the existing `EngineerIntent` and returns the Top-3 scored candidates. The app applies the final score and first-versus-second margin gate; low-score or ambiguous classifications remain `Unknown` and retain the online LLM fallback. Accepted results still execute the same local strategy tools and pass through the existing number and decision guards. The UI reports all three candidates, their scores, the margin, the selected intent and inference time.
 
 Edit `.env`:
 
 - Set a long random `RACE_ENGINEER_SHARED_TOKEN`. The server refuses voice requests without one.
-- Set `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` for Poe or another OpenAI-compatible endpoint.
+- Set `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` for any OpenAI-compatible LLM endpoint.
 - For the dual-PC service, set `PIPER_MODEL`, or set `PIPER_MODEL_ZH` and `PIPER_MODEL_EN` for language-specific voices.
 - English defaults to Kokoro ONNX with the British `bm_george` voice. Configure `KOKORO_MODEL`, `KOKORO_VOICE`, and `KOKORO_TOKENIZER`; `KOKORO_SPEED=1.04` gives a concise engineer delivery. For lower latency, set `ENGLISH_TTS_ENGINE=piper` and `PIPER_MODEL_EN` to the bundled American male voice `en_US-kusal-medium.onnx`. Piper voices are loaded once during runtime warmup and retained in memory instead of launching and loading a model for every reply.
-- Optional Chinese CPU ONNX: run `python setup-moss.py` for assets, then `python setup-moss.py --official-source PATH --official-python PATH` to select an existing official MOSS source/environment with working WeTextProcessing, CPU torch/torchaudio and ONNX dependencies. Set `CHINESE_TTS_ENGINE=moss`. Defaults: `MOSS_MODEL_DIR=models/moss-tts-nano`, `MOSS_CPU_THREADS=4` (1–8), `MOSS_VOICE=zh_1` (official `assets/audio/zh_1.wav`). Installation paths live only in ignored `official-runtime.json`; this installation must remain available and requires separate provisioning on another machine. Official normalization, 75-token chunking/pauses, fixed sampling, seed 1234 per request and 375 frames per chunk replace the minimal custom wrapper. English configuration is independent and unchanged. Runtime neural inference is offline ONNX CPU and isolated in a persistent cancellable worker; the existing official Python is reused, no separate HTTP server is needed. Chinese MOSS uses the complete validated answer rather than App-level streamed prefixes. `benchmark-moss.py` writes original/radio WAVs and checks repeated PCM stability under `.local-data/moss-aligned-acceptance`; optional `--official-url` compares the local official demo. Review pronunciation separately.
+- Optional Chinese CPU ONNX: run `python setup-moss.py` for assets, then `python setup-moss.py --official-source PATH --official-python PATH` to select an existing official MOSS source/environment with working WeTextProcessing, CPU torch/torchaudio and ONNX dependencies. Set `CHINESE_TTS_ENGINE=moss`. Defaults: `MOSS_MODEL_DIR=models/moss-tts-nano`, `MOSS_CPU_THREADS=4` (1–8), `MOSS_VOICE=zh_1` (official `assets/audio/zh_1.wav`). Installation paths live only in ignored `official-runtime.json`; this installation must remain available and requires separate provisioning on another machine. Official normalization, 75-token chunking/pauses, fixed sampling, seed 1234 per request and 375 frames per chunk replace the minimal custom wrapper. English configuration is independent and unchanged. Runtime neural inference is offline ONNX CPU and isolated in a persistent cancellable worker; the existing official Python is reused, no separate HTTP server is needed. Chinese MOSS uses the complete validated answer rather than App-level streamed prefixes. Review pronunciation separately.
 - Set `PIPER_EXE` and `FFMPEG_EXE` if they are not on `PATH`.
 - Chinese Piper speech defaults to a slightly slower, less rigid delivery. Advanced tuning is available through `PIPER_LENGTH_SCALE`, `PIPER_NOISE_SCALE`, and `PIPER_NOISE_W_SCALE`.
 - Radio FX includes intercom band limiting, compression, light codec breakup, carrier noise, and open/close squelch tones. It is applied only when FFmpeg succeeds; failures are reported instead of silently returning clean speech.

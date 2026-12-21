@@ -151,14 +151,12 @@ PitEngineer/
 │   ├── RaceEngineer.Core/         # SDK 解析、不可变快照、策略引擎、热缓存与安全策略
 │   └── RaceEngineer.Persistence/  # winsqlite3 硬/内存双 SQLite、16 视图与 Authorizer 沙盒
 ├── tests/
-│   ├── RaceEngineer.SmokeTests/   # 100 项核心策略、SDK、SQLite 与安全验证测试
-│   └── RenderShellPreview.ps1     # 无网络 WPF 界面渲染检查脚本
+│   └── RaceEngineer.SmokeTests/   # 100 项核心策略、SDK、SQLite 与安全验证测试
 ├── voice-server/                  # 本地 STT / TTS / E5 向量 worker 与 Python 安全测试
 ├── docs/
 │   ├── diagrams/                  # 中英文浅／深色 SVG 与交互式 HTML 架构／功能图
-│   ├── radio-reply-language-standard.md
-│   └── speech-runtime-separation.md
-├── scripts/                       # 校验与赛道地标导入脚本
+│   └── radio-reply-language-standard.md
+├── scripts/                       # 赛道地标导入脚本
 ├── THIRD_PARTY_NOTICES.md         # 第三方依赖与模型声明
 └── LICENSE                        # GNU General Public License v3.0
 ```

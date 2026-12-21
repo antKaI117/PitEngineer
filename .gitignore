@@ -1,33 +1,51 @@
+# .NET / Visual Studio / IDE
 bin/
 obj/
+publish/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.tmp
 .verify-bin/
 .dotnet/
 .dotnet-sdk/
 .dotnet-home/
 .dotnet-cli-home/
-.vs/
-publish/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Local telemetry, SQLite runtime data & audio recordings
 .local-data/
+test-data/
 race-history/
 race.db
 race.db-wal
 race.db-shm
-*.user
+race.db-journal
 *.wav
+*.mp3
+
+# Secrets & local environment
+apikey.txt
+voice-server/.env
+**/official-runtime.json
+
+# Python & local speech model weights
 python-*-amd64.exe
 voice-server/.venv/
-voice-server/.env
-apikey.txt
 voice-server/models/
 *.onnx
 *.onnx.json
 **/__pycache__/
 *.pyc
-backend/node_modules/
-backend/dist/
-backend/.local/
-backend/coverage/
-.archify/
-race-engineer-sensevoice-*/
 
-*.log
+# Local packaging & agent tooling
+packaging/
+.archify/
+.agents/
+.claude/
