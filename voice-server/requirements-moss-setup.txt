@@ -1,0 +1,2 @@
+# Optional downloader only; ONNX inference uses the existing runtime requirements.
+huggingface-hub==1.25.1

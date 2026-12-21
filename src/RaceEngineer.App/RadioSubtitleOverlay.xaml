@@ -1,0 +1,44 @@
+<Window x:Class="RaceEngineer.App.RadioSubtitleOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Race Engineer Radio Subtitle"
+        Width="760" SizeToContent="Height" MaxHeight="150"
+        WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent"
+        ShowActivated="False" ShowInTaskbar="False" Topmost="True"
+        Focusable="True" PreviewMouseLeftButtonDown="OverlayMouseLeftButtonDown"
+        PreviewMouseWheel="OverlayMouseWheel">
+    <Border Background="#D90A1016" BorderBrush="#66334858" BorderThickness="1"
+            CornerRadius="6" SnapsToDevicePixels="True">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.45" Color="#000000"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="1"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="#36D399" CornerRadius="5,0,0,5"/>
+            <TextBlock x:Name="SpeakerText" Grid.Column="1" Text="ENGINEER"
+                       Margin="12,0" VerticalAlignment="Center"
+                       Foreground="#58DDAE" FontFamily="Segoe UI Semibold" FontSize="10"/>
+            <Border Grid.Column="2" Margin="0,9" Background="#405364"/>
+            <TextBlock x:Name="MessageText" Grid.Column="3" Margin="13,8,15,9"
+                       VerticalAlignment="Center" Foreground="#F0F4F7"
+                       FontFamily="Segoe UI" FontSize="18" LineHeight="24"
+                       TextWrapping="Wrap" TextAlignment="Left"/>
+            <Border x:Name="ConfigurationHint" Grid.Row="1" Grid.ColumnSpan="4"
+                    Visibility="Collapsed" Background="#E61A2731" BorderBrush="#405364"
+                    BorderThickness="0,1,0,0" Padding="12,6">
+                <TextBlock x:Name="ConfigurationHintText" Foreground="#B9C8D2" FontSize="11"
+                           Text="Drag to move · mouse wheel to scale · save in the app"/>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

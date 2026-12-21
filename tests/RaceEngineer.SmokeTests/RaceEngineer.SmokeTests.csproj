@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RaceEngineer.Persistence\RaceEngineer.Persistence.csproj" />
+    <Compile Include="../../src/RaceEngineer.App/JsonLineWorker.cs" Link="Speech/JsonLineWorker.cs" />
+    <Compile Include="../../src/RaceEngineer.App/WindowsProcessTreeJob.cs" Link="Speech/WindowsProcessTreeJob.cs" />
+    <Compile Include="../../src/RaceEngineer.App/PiperVoiceModel.cs" Link="Deployment/PiperVoiceModel.cs" />
+    <Compile Include="../../src/RaceEngineer.App/RadioHotkeys.cs" Link="Deployment/RadioHotkeys.cs" />
+    <Compile Include="../../src/RaceEngineer.App/PackagedVoiceAssets.cs" Link="Deployment/PackagedVoiceAssets.cs" />
+    <Compile Include="../../src/RaceEngineer.App/VoiceStartupDiagnostic.cs" Link="Deployment/VoiceStartupDiagnostic.cs" />
+    <Compile Include="../../src/RaceEngineer.App/EngineerSettingsStore.cs" Link="Deployment/EngineerSettingsStore.cs" />
+    <Compile Include="../../src/RaceEngineer.App/ChineseRadioText.cs" Link="Deployment/ChineseRadioText.cs" />
+    <Compile Include="../../src/RaceEngineer.App/UiLocalization.cs" Link="Deployment/UiLocalization.cs" />
+    <ProjectReference Include="..\..\src\RaceEngineer.Application\RaceEngineer.Application.csproj" />
+    <ProjectReference Include="..\..\src\RaceEngineer.Core\RaceEngineer.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

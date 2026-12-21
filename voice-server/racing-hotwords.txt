@@ -1,0 +1,93 @@
+P1
+P2
+P3
+P4
+P5
+pit
+pit lane
+pit window
+pace
+fuel
+fuel status
+fuel target
+gap
+front gap
+car ahead
+car behind
+class leader
+lap time
+last lap
+target pace
+traffic
+weather
+rain
+wet tyres
+dry tyres
+wet tyre
+dry tyre
+headwind
+tailwind
+crosswind
+overcut
+undercut
+box this lap
+stay out
+repair
+damage
+車號
+圈速
+第一名圈速是多少
+P1 圈速是多少
+組別第一圈速
+组别第一圈速
+頭車圈速
+头车圈速
+前車上一圈圈速
+前车上一圈圈速
+前車
+後車
+差距
+油量
+剩餘油量
+剩余油量
+剩餘燃油
+剩余燃油
+還剩多少油
+还剩多少油
+燃油狀態
+燃油状态
+進站
+維修區
+進站窗口
+目標圈速
+組別領先
+天氣
+雨勢
+雨勢情況
+雨势情况
+雨勢現在如何
+雨势现在如何
+濕地胎
+乾地胎
+雨胎
+雨地胎
+濕胎
+湿胎
+乾胎
+干胎
+逆風
+順風
+側風
+top speed
+maximum speed
+最高尾速
+最高時速
+最高时速
+極速
+极速
+incident points
+事故积分
+事故積分
+还剩几个叉
+還剩幾個叉
+还能吃几个叉

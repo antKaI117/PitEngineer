@@ -1,0 +1,168 @@
+<Window x:Class="RaceEngineer.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Race Engineer — iRacing" Width="1320" Height="860" MinWidth="1040" MinHeight="700" Background="#101113" Foreground="#F4F0EB" FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" SizeChanged="ShellSizeChanged">
+    <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Themes/Pitwall.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
+    <Grid>
+        <Grid x:Name="DrivePage" Margin="28,24,28,22">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid Margin="0,0,0,25">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="42" Height="42" Background="#EF654D" CornerRadius="9" Margin="0,0,14,0"><Path Data="M0,22 L9,0 15,0 6,22 Z M11,22 L20,0 26,0 17,22 Z" Fill="#17191C" Stretch="Uniform" Width="25" Height="24"/></Border>
+                    <StackPanel VerticalAlignment="Center"><TextBlock Text="RACE ENGINEER" FontSize="21" FontWeight="SemiBold"/><TextBlock x:Name="SubtitleText" Text="iRacing telemetry · voice · strategy" Foreground="#A3A7AD" FontSize="11" Margin="0,4,0,0"/></StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="RecordingDot" Visibility="Collapsed" Width="7" Height="7" Fill="#EF654D" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="RecordingText" Visibility="Collapsed" Text="Recording real telemetry" VerticalAlignment="Center" Foreground="#FFA58F" Margin="0,0,15,0" FontSize="11"/>
+                    <Border Background="#191B1E" BorderBrush="#303237" BorderThickness="1" CornerRadius="16" Padding="12,8" Margin="0,0,12,0"><StackPanel Orientation="Horizontal"><Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="#F97066" Margin="0,0,8,0"/><TextBlock x:Name="ConnectionText" Text="Waiting for telemetry" VerticalAlignment="Center" FontSize="11"/></StackPanel></Border>
+                    <Button x:Name="DemoToggleButton" Content="Enable Demo" Click="DemoToggleClick" Margin="0,0,8,0" Background="Transparent" ToolTipService.ShowOnDisabled="True"/>
+                    <Button x:Name="PitBenchmarkButton" Content="Record Pit Loss" Click="PitBenchmarkClick" Margin="0,0,8,0" Background="Transparent"/>
+                    <Button x:Name="HistoryButton" Content="History" Click="HistoryClick" Margin="0,0,8,0" Background="Transparent"/>
+                    <Button x:Name="SettingsButton" Content="⚙  SETTINGS" Click="SettingsButtonClick" ToolTip="Open settings" Background="Transparent"/>
+                </StackPanel>
+            </Grid>
+            <UniformGrid Grid.Row="1" Columns="6" Margin="0,0,0,22">
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="20,17"><StackPanel><TextBlock x:Name="LapLabel" Text="LAP" Style="{StaticResource MetricLabel}"/><TextBlock x:Name="LapValue" Text="—" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="20,17"><StackPanel><TextBlock x:Name="FuelLabel" Text="FUEL" Style="{StaticResource MetricLabel}"/><TextBlock x:Name="FuelValue" Text="—" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="20,17"><StackPanel><TextBlock x:Name="LastLapLabel" Text="LAST LAP" Style="{StaticResource MetricLabel}"/><TextBlock x:Name="LastLapValue" Text="—" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="20,17"><StackPanel><TextBlock x:Name="PositionLabel" Text="CLASS POS" Style="{StaticResource MetricLabel}"/><TextBlock x:Name="PositionValue" Text="—" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="20,17"><StackPanel><TextBlock x:Name="TrackLabel" Text="TRACK" Style="{StaticResource MetricLabel}"/><TextBlock x:Name="TrackValue" Text="—" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+                    <Border Style="{StaticResource Card}" Margin="0" Padding="20,17"><StackPanel><TextBlock x:Name="AgeLabel" Text="DATA AGE" Style="{StaticResource MetricLabel}"/><TextBlock x:Name="AgeValue" Text="—" Style="{StaticResource MetricValue}"/></StackPanel></Border>
+            </UniformGrid>
+            <Border x:Name="ReplayBar" Grid.Row="2" Visibility="Collapsed" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,14">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button x:Name="ReplayPauseButton" Content="Pause" Click="ReplayPauseClick" Padding="12,5" MinWidth="76"/>
+                    <TextBlock x:Name="ReplayTimeText" Grid.Column="1" Text="00:00 / 00:00" VerticalAlignment="Center" FontFamily="Consolas" Margin="14,0"/>
+                    <Slider x:Name="ReplayTimeline" Grid.Column="2" Minimum="0" Maximum="1" VerticalAlignment="Center" SmallChange="5" LargeChange="60"
+                            PreviewMouseLeftButtonDown="ReplaySeekDown" PreviewMouseLeftButtonUp="ReplaySeekUp" KeyUp="ReplaySeekKeyUp"
+                            ValueChanged="ReplayTimelineChanged" AutomationProperties.Name="Recorded replay timeline"/>
+                    <TextBlock x:Name="ReplayClockText" Grid.Column="3" Foreground="#A3A7AD" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="296"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" Padding="22">
+                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock x:Name="DriverRadioLabel" Text="RADIO HISTORY" FontWeight="SemiBold" FontSize="14"/><TextBlock x:Name="RadioHistoryCaption" Text="Your conversation with the pit wall." Foreground="#A3A7AD" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+                            <TextBlock Grid.Column="1" Foreground="#A3A7AD" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="11"><Run x:Name="HistoryCountText" Text="0"/><Run x:Name="HistoryCountSuffixText" Text=" messages"/></TextBlock>
+                            <Button x:Name="ClearConversationButton" Grid.Column="2" Content="CLEAR" Click="ClearConversationClick" Padding="10,6" MinHeight="30" Background="Transparent"/>
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <ListBox x:Name="ConversationHistoryList" Background="Transparent" BorderThickness="0" Foreground="#F4F0EB" HorizontalContentAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="IsHitTestVisible" Value="False"/><Setter Property="Focusable" Value="False"/></Style></ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate><DataTemplate>
+                                    <Border x:Name="MessageRow" Background="#202225" BorderBrush="#3B302C" BorderThickness="2,0,0,0" CornerRadius="0,8,8,0" Padding="16,13" Margin="0,0,5,12">
+                                        <StackPanel><Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="SpeakerText" Text="{Binding Speaker}" Foreground="#FFA58F" FontWeight="SemiBold" FontSize="10"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TimeText}" Foreground="#9B9EA5" FontFamily="Consolas" FontSize="10"/>
+                                        </Grid><TextBlock Text="{Binding Text}" FontSize="15" TextWrapping="Wrap" LineHeight="24"/></StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers><DataTrigger Binding="{Binding IsDriver}" Value="True"><Setter TargetName="MessageRow" Property="Background" Value="#191B1E"/><Setter TargetName="MessageRow" Property="BorderBrush" Value="#454950"/><Setter TargetName="SpeakerText" Property="Foreground" Value="#A3A7AD"/></DataTrigger></DataTemplate.Triggers>
+                                </DataTemplate></ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Items.Count, ElementName=ConversationHistoryList}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                <TextBlock Text="—  / /  —" Foreground="#EF654D" FontFamily="Consolas" FontSize="22" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="RadioEmptyTitle" Text="A clear channel." FontSize="20" Margin="0,18,0,8" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="RadioEmptyHint" Text="Hold F9 to speak to your engineer." Foreground="#A3A7AD" FontSize="12" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border Grid.Row="2" BorderBrush="#303237" BorderThickness="0,1,0,0" Padding="0,17,0,0" Margin="0,6,0,0">
+                            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBox x:Name="QuestionBox" FontSize="13" Text="前车现在是什么 pace？" KeyDown="QuestionBoxKeyDown" MinHeight="43" AutomationProperties.Name="Radio question"/>
+                                <Button x:Name="SendTextButton" Grid.Column="1" Content="SEND TEXT" Click="SendTextClick" Margin="8,0,0,0" Padding="12,10"/>
+                                <Expander x:Name="LatestDetailsExpander" Grid.Row="1" Grid.ColumnSpan="2" Header="Latest technical details" Foreground="#A3A7AD" Margin="0,9,0,0" FontSize="11"><ScrollViewer MaxHeight="80" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="EvidenceText" Foreground="#A3A7AD" TextWrapping="Wrap" Margin="0,8,0,0"/></ScrollViewer></Expander>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="22">
+                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <StackPanel><TextBlock Text="R / E" FontFamily="Bahnschrift" FontSize="11" Foreground="#EF654D"/><TextBlock x:Name="RadioControlTitle" Text="Team radio" FontSize="24" FontWeight="SemiBold" Margin="0,14,0,8"/><TextBlock x:Name="RadioControlHint" Text="Hold. Speak. Release." Foreground="#A3A7AD" FontSize="12"/></StackPanel>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,20">
+                            <Viewbox x:Name="RadioMotif" Height="70" Stretch="Uniform" Margin="0,0,0,25" IsHitTestVisible="False">
+                                <Path Stroke="#EF654D" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M0,28 L0,36 M9,23 L9,41 M18,15 L18,49 M27,25 L27,39 M36,19 L36,45 M45,27 L45,37 M54,12 L54,52 M63,21 L63,43 M72,2 L72,62 M81,15 L81,49 M90,23 L90,41 M99,11 L99,53 M108,18 L108,46 M117,27 L117,37 M126,16 L126,48 M135,6 L135,58 M144,19 L144,45 M153,24 L153,40 M162,12 L162,52 M171,21 L171,43 M180,27 L180,37 M189,15 L189,49 M198,21 L198,43 M207,26 L207,38 M216,29 L216,35"/>
+                            </Viewbox>
+                            <TextBlock x:Name="VoiceProgressText" Text="Idle" Foreground="#F4F0EB" FontSize="13" TextWrapping="Wrap" LineHeight="21"/>
+                            <ProgressBar x:Name="VoiceProgressBar" Minimum="0" Maximum="100" Height="3" Margin="0,13,0,10" Foreground="#EF654D" Background="#35383E" BorderThickness="0"/>
+                            <TextBlock x:Name="VoiceProgressTiming" Foreground="#A3A7AD" FontSize="11" FontFamily="Consolas"/>
+                            <TextBlock x:Name="VoiceStartupError" Foreground="#FF927D" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="RadioStatus" Text="PTT ready · global key F9" Foreground="#A3A7AD" TextWrapping="Wrap" FontSize="11" LineHeight="18" Margin="0,12,0,0" MaxHeight="72" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2">
+                            <Button x:Name="PttButton" Content="HOLD TO TALK  [F9]" Background="#D95540" BorderBrush="#EF7964" FontSize="14" FontWeight="SemiBold" Height="62" PreviewMouseLeftButtonDown="PttDown" PreviewMouseLeftButtonUp="PttUp" MouseLeave="PttMouseLeave"/>
+                            <Button x:Name="ReportButton" Content="REPORT  [F10]" Click="ReportClick" Height="44" Margin="0,10,0,0" Background="Transparent"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Grid Visibility="Collapsed"><TextBlock x:Name="YouLabel"/><TextBlock x:Name="TranscriptText"/><TextBlock x:Name="EngineerLabel"/><TextBlock x:Name="AnswerText"/></Grid>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="SettingsPage" Visibility="Collapsed" Margin="28,24" Panel.ZIndex="10" Background="#101113"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock x:Name="SettingsTitleText" Text="SETTINGS" FontSize="25" FontWeight="SemiBold"/><TextBlock x:Name="SettingsSubtitleText" Text="Configure the app outside the driving view" Foreground="#8799A6"/></StackPanel><Button x:Name="CloseSettingsButton" Grid.Column="1" Content="←  BACK TO RADIO" Click="CloseSettingsClick"/></Grid>
+            <TabControl Grid.Row="1" x:Name="SettingsTabs" Background="Transparent" BorderBrush="#35383E">
+                <TabItem x:Name="GeneralTab" Header="General"><ScrollViewer VerticalScrollBarVisibility="Auto"><Border Style="{StaticResource Card}" Margin="8"><StackPanel MaxWidth="800" HorizontalAlignment="Stretch">
+                    <TextBlock Text="GENERAL" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="UiLanguageLabel" Text="Interface language" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="LanguageBox" Width="220" HorizontalAlignment="Left" SelectionChanged="LanguageChanged"><ComboBoxItem Content="中文" Tag="zh-CN"/><ComboBoxItem Content="English" Tag="en"/></ComboBox>
+                    <Separator Margin="0,20"/>
+                    <TextBlock x:Name="RadioHotkeysTitle" Text="RADIO SHORTCUTS" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock x:Name="PttHotkeyLabel" Text="Push-to-talk (hold)" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox x:Name="PttHotkeyBox" Width="220" HorizontalAlignment="Left" DisplayMemberPath="Label" SelectedValuePath="VirtualKey" SelectionChanged="RadioHotkeyChanged"/>
+                    <TextBlock x:Name="ReportHotkeyLabel" Text="Situation report (press)" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox x:Name="ReportHotkeyBox" Width="220" HorizontalAlignment="Left" DisplayMemberPath="Label" SelectedValuePath="VirtualKey" SelectionChanged="RadioHotkeyChanged"/>
+                    <TextBlock x:Name="RadioHotkeysHelp" Style="{StaticResource HelpText}"/>
+                    <TextBlock x:Name="RadioHotkeysStatus" Style="{StaticResource HelpText}"/>
+                    <Button x:Name="ResetRadioHotkeysButton" Content="RESET TO F9 / F10" Click="ResetRadioHotkeysClick" Width="220" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                    <Separator Margin="0,20"/>
+                    <TextBlock x:Name="DemoSourceLabel" Text="Test data source" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox x:Name="DemoSourceBox" Width="340" HorizontalAlignment="Left" SelectedIndex="0" SelectionChanged="DemoSourceChanged">
+                        <ComboBoxItem x:Name="GeneratedDemoOption" Content="Generated demo"/>
+                        <ComboBoxItem x:Name="RecordedDemoOption" Content="Real recording — Nurburgring VLN (1x)"/>
+                    </ComboBox>
+                    <TextBlock x:Name="DemoSourceHelpText" Style="{StaticResource HelpText}"/>
+                    <Separator Margin="0,20"/><TextBlock x:Name="PersonalPreferencesLabel" Text="PERSONAL PREFERENCES" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="CornerReferenceLabel" Text="Corner reference in reports" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="CornerReferenceBox" Width="310" HorizontalAlignment="Left" SelectionChanged="CornerReferenceChanged"><ComboBoxItem x:Name="CornerNameOption" Content="Corner name — Niki Lauda" Tag="name"/><ComboBoxItem x:Name="CornerTurnOption" Content="Turn number — Turn 1" Tag="turn_number"/></ComboBox><TextBlock x:Name="CornerReferenceHelpText" Style="{StaticResource HelpText}"/>
+                    <Separator Margin="0,20"/><TextBlock x:Name="AutoReportLabel" Text="AUTOMATIC REPORTS" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="AutoReportCheck" Content="Announce important traffic, weather/tyre transitions and nearby pit windows" Checked="AutoReportChanged" Unchecked="AutoReportChanged" Margin="0,10,0,0"/><TextBlock x:Name="AutoReportHelpText" Style="{StaticResource HelpText}"/>
+                    <Separator Margin="0,20"/><TextBlock x:Name="PitCommandsLabel" Text="PIT COMMANDS" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="EnablePitCommandsCheck" Content="Allow confirmed voice commands to prepare next-stop tyres" Checked="PitCommandsChanged" Unchecked="PitCommandsChanged" Margin="0,10,0,0"/><TextBlock x:Name="PitCommandsHelpText" Style="{StaticResource HelpText}"/>
+                </StackPanel></Border></ScrollViewer></TabItem>
+                <TabItem x:Name="VoiceTab" Header="Voice"><ScrollViewer VerticalScrollBarVisibility="Auto"><Border Style="{StaticResource Card}" Margin="8"><StackPanel MaxWidth="820" HorizontalAlignment="Stretch">
+                    <TextBlock x:Name="LocalVoiceLabel" Text="LOCAL VOICE" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="UseLocalVoiceCheck" Content="Use local STT + MOSS/Kokoro/Piper" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="LocalSttEngineLabel" Text="STT engine" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="LocalSttEngineBox" SelectionChanged="LocalSttEngineChanged"><ComboBoxItem Content="Sherpa ONNX — streaming 中文 + English" Tag="sherpa-onnx"/><ComboBoxItem Content="FireRedASR2 CTC INT8 — 中文 + English" Tag="fire-red-asr2-ctc-int8"/><ComboBoxItem Content="SenseVoiceSmall INT8 — experimental" Tag="sensevoice-onnx"/><ComboBoxItem Content="Faster Whisper — full utterance" Tag="faster-whisper"/></ComboBox>
+                    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel><TextBlock x:Name="SttLanguageLabel" Text="STT language" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="SttLanguageBox" SelectionChanged="SttLanguageChanged"><ComboBoxItem Content="Auto / 中文 + English" Tag="auto"/><ComboBoxItem Content="中文" Tag="zh-CN"/><ComboBoxItem Content="English" Tag="en"/></ComboBox></StackPanel><StackPanel Grid.Column="2"><TextBlock x:Name="TtsLanguageLabel" Text="TTS language" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="TtsLanguageBox" SelectionChanged="TtsLanguageChanged"><ComboBoxItem Content="English" Tag="en"/><ComboBoxItem Content="中文" Tag="zh-CN"/></ComboBox></StackPanel></Grid>
+                    <Button x:Name="ApplyVoiceSettingsButton" Content="APPLY VOICE SETTINGS" Click="ApplyVoiceSettingsClick" Background="#B64B38" Margin="0,16,0,4" Width="230" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="LocalRuntimePathLabel" Text="Runtime launcher / executable" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalRuntimePathBox"/>
+                    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel><TextBlock x:Name="LocalWhisperModelLabel" Text="Faster Whisper model (fallback)" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="LocalWhisperModelBox" IsEditable="True"><ComboBoxItem Content="Small — more accurate" Tag="small"/><ComboBoxItem Content="Base — faster" Tag="base"/></ComboBox></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Whisper beam size" Style="{StaticResource FieldLabel}"/><ComboBox x:Name="LocalWhisperBeamSizeBox"><ComboBoxItem Content="1 — Fast" Tag="1"/><ComboBoxItem Content="3 — Balanced" Tag="3"/><ComboBoxItem Content="5 — More accurate" Tag="5"/></ComboBox></StackPanel></Grid>
+                    <TextBlock Text="中文 TTS / Chinese TTS" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox x:Name="ChineseTtsEngineBox"><ComboBoxItem Tag="piper" Content="Piper"/><ComboBoxItem Tag="melo" Content="MeloTTS — 中文 + English"/><ComboBoxItem Tag="moss" Content="MOSS-TTS-Nano ONNX — CPU"/></ComboBox>
+                    <Button x:Name="TestVoicesButton" Content="试听中英文 / Test both voices" Click="TestVoicesClick" HorizontalAlignment="Left" Margin="0,10,0,12"/>
+                    <TextBlock x:Name="LocalPiperExeLabel" Text="Piper executable" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalPiperExeBox"/>
+                    <TextBlock x:Name="LocalPiperChineseLabel" Text="Chinese Piper .onnx model" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="LocalPiperChineseBox"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button x:Name="BrowseChinesePiperButton" Content="BROWSE…" Click="BrowseChinesePiperClick" Margin="0,0,8,0"/>
+                        <Button x:Name="SelectChinesePiperButton" Content="USE THIS MODEL" Click="SelectChinesePiperClick"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="ChinesePiperHelpText" Style="{StaticResource HelpText}"/>
+                    <TextBlock x:Name="LocalPiperEnglishLabel" Text="English Piper .onnx model" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalPiperEnglishBox"/><TextBlock x:Name="LocalKokoroModelLabel" Text="English Kokoro ONNX model" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalKokoroModelBox"/><TextBlock x:Name="LocalKokoroVoiceLabel" Text="Kokoro voice profile" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalKokoroVoiceBox"/><TextBlock x:Name="LocalKokoroTokenizerLabel" Text="Kokoro tokenizer" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalKokoroTokenizerBox"/><TextBlock x:Name="LocalFfmpegLabel" Text="FFmpeg executable" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LocalFfmpegBox"/><TextBlock x:Name="LocalVoiceHelpText" Style="{StaticResource HelpText}"/>
+                    <Separator Margin="0,20"/><TextBlock x:Name="PreAudioLabel" Text="PRE-AUDIO FILLERS" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="PreAudioCheck" Content="Play a short filler" Checked="PreAudioChanged" Unchecked="PreAudioChanged"/><TextBlock x:Name="PreAudioDelayLabel" Text="Trigger delay (ms)" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PreAudioDelayBox"/><TextBlock x:Name="PreAudioOkLabel" Text="OK WAV" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PreAudioOkBox"/><TextBlock x:Name="PreAudioCheckingLabel" Text="Checking WAV" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PreAudioCheckingBox"/><TextBlock x:Name="PreAudioCopyLabel" Text="Copy + checking WAV" Style="{StaticResource FieldLabel}"/><TextBox x:Name="PreAudioCopyBox"/><TextBlock x:Name="PreAudioHelpText" Style="{StaticResource HelpText}"/>
+                    <Separator Margin="0,20"/><TextBlock x:Name="VoiceServerLabel" Text="LAPTOP VOICE SERVER" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="UseVoiceServerCheck" Content="Use dual-PC Voice Server"/><TextBlock x:Name="VoiceServerUrlLabel" Text="Voice Server URL" Style="{StaticResource FieldLabel}"/><TextBox x:Name="VoiceServerUrlBox"/><CheckBox x:Name="AllowInsecureVoiceServerCheck" Content="Allow insecure remote HTTP" Margin="0,10,0,0"/><TextBlock x:Name="VoiceServerTokenLabel" Text="Shared token" Style="{StaticResource FieldLabel}"/><PasswordBox x:Name="VoiceServerTokenBox" Background="#101113" Foreground="White" BorderBrush="#35383E" Padding="9"/><TextBlock x:Name="VoiceServerHelpText" Style="{StaticResource HelpText}"/>
+                    <Separator Margin="0,20"/><TextBlock x:Name="SpeechToTextLabel" Text="CLOUD SPEECH-TO-TEXT" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="SttBaseUrlLabel" Text="Compatible API base URL" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SttUrlBox"/><TextBlock x:Name="SttModelLabel" Text="Transcription model" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SttModelBox"/><PasswordBox x:Name="SttKeyBox" Background="#101113" Foreground="White" BorderBrush="#35383E" Padding="9" Margin="0,8,0,0"/><TextBlock x:Name="SttHelpText" Style="{StaticResource HelpText}"/>
+                </StackPanel></Border></ScrollViewer></TabItem>
+                <TabItem x:Name="AiProviderTab" Header="AI Provider"><ScrollViewer><Border Style="{StaticResource Card}" Margin="8"><StackPanel MaxWidth="800" HorizontalAlignment="Stretch">
+                    <TextBlock x:Name="ModelProviderLabel" Text="MODEL PROVIDER" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock x:Name="ProviderLabel" Text="Provider" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox x:Name="ProviderBox" SelectionChanged="ProviderChanged">
+                        <ComboBoxItem Content="Local"/><ComboBoxItem Content="Poe"/><ComboBoxItem Content="DeepSeek"/><ComboBoxItem Content="Qwen"/><ComboBoxItem Content="Gemini"/><ComboBoxItem Content="Ollama"/><ComboBoxItem Content="OpenAI-Compatible"/>
+                    </ComboBox>
+                    <TextBlock x:Name="ProviderHelpText" Style="{StaticResource HelpText}"/>
+                    <TextBlock x:Name="BaseUrlLabel" Text="Base URL" Style="{StaticResource FieldLabel}"/><TextBox x:Name="BaseUrlBox"/>
+                    <TextBlock x:Name="ModelNameLabel" Text="Model / Poe bot name" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ModelBox"/>
+                    <TextBlock x:Name="ApiKeyLabel" Text="API key (session only)" Style="{StaticResource FieldLabel}"/><PasswordBox x:Name="ApiKeyBox" Background="#101113" Foreground="White" BorderBrush="#35383E" Padding="9"/>
+                    <CheckBox x:Name="AiWordingCheck" Content="Use model for complex questions and report wording" Margin="0,14,0,0"/>
+                    <Button x:Name="ApplyModelButton" Content="APPLY MODEL" Click="ApplyModelClick" Background="#B64B38" Margin="0,16,0,0" Width="190" HorizontalAlignment="Left"/>
+                </StackPanel></Border></ScrollViewer></TabItem>
+                <TabItem x:Name="OverlayTab" Header="Overlay"><ScrollViewer><Border Style="{StaticResource Card}" Margin="8"><StackPanel MaxWidth="800" HorizontalAlignment="Stretch"><TextBlock x:Name="SubtitleOverlayLabel" Text="RADIO SUBTITLES" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="SubtitleOverlayCheck" Content="Show engineer replies over iRacing" Checked="SubtitleOverlayChanged" Unchecked="SubtitleOverlayChanged" Margin="0,10,0,0"/><TextBlock x:Name="SubtitleOverlayHelpText" Style="{StaticResource HelpText}"/><Button x:Name="SubtitleOverlayPreviewButton" Content="PREVIEW SUBTITLE" Click="SubtitleOverlayPreviewClick" Background="#30343A" Margin="0,16,0,0" Width="200" HorizontalAlignment="Left"/><WrapPanel Margin="0,10,0,0"><Button x:Name="SubtitleOverlayLayoutButton" Content="ADJUST POSITION / SIZE" Click="SubtitleOverlayLayoutClick" Background="#30343A" Margin="0,0,8,0"/><Button x:Name="SubtitleOverlayResetButton" Content="RESET LAYOUT" Click="SubtitleOverlayResetClick"/></WrapPanel></StackPanel></Border></ScrollViewer></TabItem>
+                <TabItem x:Name="DiagnosticsTab" Header="Advanced / Diagnostics"><ScrollViewer><Border Style="{StaticResource Card}" Margin="8"><StackPanel MaxWidth="820" HorizontalAlignment="Stretch"><TextBlock x:Name="DiagnosticsTitleText" Text="DIAGNOSTICS" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="DiagnosticsHelpText" Text="Development and troubleshooting tools are kept out of the driving view." Style="{StaticResource HelpText}"/><WrapPanel Margin="0,16,0,0"><Button x:Name="RequestLogButton" Content="REQUEST LOG" Click="RequestLogClick" Margin="0,0,8,8"/><Button x:Name="SttTestModeButton" Content="TEST STT ONLY" Click="SttTestModeClick" Background="#30343A" Margin="0,0,8,8"/><Button x:Name="AutoReportTestButton" Content="CHECK LIVE AUTO" Click="AutoReportTestClick" Background="#30343A" Margin="0,0,8,8"/></WrapPanel><TextBlock x:Name="SttTestHelpText" Style="{StaticResource HelpText}"/><TextBlock x:Name="LastSttDiagnosticText" Text="Last STT: —" Foreground="#9AB0BE" TextWrapping="Wrap" Margin="0,14,0,0"/><Separator Margin="0,20"/><TextBlock Text="REAL TELEMETRY RECORDING" Style="{StaticResource SectionTitle}"/><Button x:Name="TelemetryRecordingButton" Content="RECORD REAL TELEMETRY" Click="TelemetryRecordingClick" Background="#B42318" Width="240" HorizontalAlignment="Left" Margin="0,8,0,0"/><TextBlock x:Name="TelemetryRecordingStatusText" Text="Only real iRacing is recorded; demo data is excluded." Style="{StaticResource HelpText}"/><Separator Margin="0,20"/><TextBlock Text="ADVANCED" Style="{StaticResource SectionTitle}"/><CheckBox x:Name="PreferEcoresCheck" Content="Restrict Intel voice runtime to E-cores"/><TextBlock x:Name="FooterStatus" Text="Local calculations active" Foreground="#6F8493" TextWrapping="Wrap" Margin="0,16,0,0"/></StackPanel></Border></ScrollViewer></TabItem>
+            </TabControl>
+        </Grid>
+    </Grid>
+</Window>
