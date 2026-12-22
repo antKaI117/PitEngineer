@@ -41,16 +41,12 @@ During endurance stints and close wheel-to-wheel battles, you cannot look away t
 
 ## System Architecture & Race Intelligence
 
-<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-en.html">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-en-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-en-light.svg">
-    <img alt="PitEngineer System Architecture" src="docs/diagrams/architecture-en-light.svg" width="100%">
-  </picture>
+<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-en.html?theme=dark">
+  <img alt="PitEngineer System Architecture" src="docs/diagrams/architecture-en-dark.svg" width="100%">
 </a>
 
 <p align="center">
-  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-en.html">Open interactive architecture diagram (zoom, node inspector, theme toggle & direct source links) ↗</a>
+  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-en.html?theme=dark">Open interactive architecture diagram (zoom, node inspector, theme toggle & direct source links) ↗</a>
 </p>
 
 ### How Data Flows

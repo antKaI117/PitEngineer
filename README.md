@@ -41,16 +41,12 @@
 
 ## 系统架构与 Race Intelligence
 
-<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-zh.html">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-zh-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/architecture-zh-light.svg">
-    <img alt="PitEngineer 系统架构图" src="docs/diagrams/architecture-zh-light.svg" width="100%">
-  </picture>
+<a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-zh.html?theme=dark">
+  <img alt="PitEngineer 系统架构图" src="docs/diagrams/architecture-zh-dark.svg" width="100%">
 </a>
 
 <p align="center">
-  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-zh.html">点击打开交互式架构图（支持缩放、节点详情、深浅色切换与源码直达） ↗</a>
+  <a href="https://antkai117.github.io/PitEngineer/diagrams/interactive/architecture-zh.html?theme=dark">点击打开交互式架构图（支持缩放、节点详情、深浅色切换与源码直达） ↗</a>
 </p>
 
 ### 数据如何流转？
