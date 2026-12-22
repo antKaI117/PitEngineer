@@ -9,13 +9,14 @@ internal sealed record SqlEvidenceBundle(
     IReadOnlyList<Dictionary<string, object?>> StructuredRows,
     IReadOnlyList<AllowedNumber> AllowedNumbers,
     IReadOnlyList<string> GroundingTokens,
-    bool HasRequiredCornerLoss = false,
-    string? RequiredCornerId = null)
+    string? RequiredCornerId = null,
+    bool? RivalAhead = null,
+    double? CornerLossMs = null)
 {
     public static readonly SqlEvidenceBundle Empty = new([], [], [], []);
 }
 
-internal static class SqlRadioEvidence
+internal static partial class SqlRadioEvidence
 {
     private static readonly AiNumberValidator NumberValidator = new();
 
@@ -41,7 +42,7 @@ internal static class SqlRadioEvidence
         IReadOnlyList<AiToolResult> selectedTools,
         IReadOnlyList<string> groundingTokens,
         bool hasConcreteFallbackNumbers,
-        string? requiredCornerId = null)
+        string? requiredCornerId = null, double? cornerLossMs = null, bool? rivalAhead = null)
     {
         if (string.IsNullOrWhiteSpace(modelAnswer))
             return (verifiedFallback, false);
@@ -63,8 +64,8 @@ internal static class SqlRadioEvidence
         if (!numberCheck.IsValid)
             return (verifiedFallback, false);
 
-        if (!string.IsNullOrWhiteSpace(requiredCornerId) &&
-            !trimmed.Contains(requiredCornerId, StringComparison.OrdinalIgnoreCase))
+        if (requiredCornerId != null && cornerLossMs is double loss && rivalAhead is bool front &&
+            !MatchesCorner(trimmed, requiredCornerId, loss, front))
             return (verifiedFallback, false);
 
         if (groundingTokens.Count > 0 || hasConcreteFallbackNumbers)
@@ -152,10 +153,10 @@ internal static class SqlRadioEvidence
         IReadOnlyDictionary<string, ToolResult> projections,
         RaceQueryResult result,
         int? samples,
-        string? window,
         bool en,
         CancellationToken token,
-        string question)
+        string question,
+        object?[][] witness)
     {
         if (result.Rows.Count == 0 || result.CoverageGap)
             return SqlEvidenceBundle.Empty;
@@ -169,7 +170,6 @@ internal static class SqlRadioEvidence
         Dictionary<string, string> facts = new();
         var extraAllowed = new List<AllowedNumber>();
         var groundingTokens = new List<string>();
-        string? requiredCornerId = null;
 
         int Origin(string field) => Array.IndexOf(result.Origins, field);
         int Index(string field) => Array.FindIndex(result.Columns, x => x.Equals(field, StringComparison.OrdinalIgnoreCase));
@@ -182,91 +182,14 @@ internal static class SqlRadioEvidence
             return proof;
         }
 
-        // 1. Requested aggregate over valid player laps (preserves strict window/count semantics).
-        if (samples is >= 1 and <= 100 && window is "recent_valid" or "fastest_valid" &&
-            Index("samples") is int countCol && countCol >= 0 && result.Rows.Count == 1)
-        {
-            if (Number(result.Rows[0][countCol]) != samples)
-                return SqlEvidenceBundle.Empty;
-            string order = window == "recent_valid" ? "lap_no DESC" : "lap_ms,lap_no DESC";
-            var proof = await Proof($"SELECT lap_no,lap_ms FROM v_player_laps WHERE valid=1 AND completed=1 AND lap_ms>0 ORDER BY {order} LIMIT {samples}");
-            if (proof.Rows.Count != samples)
-                return SqlEvidenceBundle.Empty;
-            var laps = proof.Rows.Select(r => Convert.ToDouble(r[1])).ToArray();
-            var period = window == "recent_valid" ? (en ? "last" : "最近") : (en ? "fastest" : "最快");
-            foreach (var (field, value, label) in new[]
-            {
-                ("avg_ms", laps.Average(), en ? "Average" : "平均"),
-                ("best_ms", laps.Min(), en ? "Best" : "最快"),
-                ("worst_ms", laps.Max(), en ? "Slowest" : "最慢")
-            })
-            {
-                int col = Index(field);
-                if (col < 0 || Number(result.Rows[0][col]) is not double ms || Math.Abs(ms - value) > .0001) continue;
-                facts[field] = en ? $"{label} over your {period} {samples} valid laps: {Lap(ms)}."
-                    : $"你{period} {samples} 個有效圈，{label}圈速 {Lap(ms)}。";
-                groundingTokens.Add(Lap(ms));
-            }
-            if (facts.Count == 0) return SqlEvidenceBundle.Empty;
-            return BuildBundle(result, facts, extraAllowed, groundingTokens, en);
-        }
-
-        // 2. Driver fastest-three ranking.
-        if (Origin("driver_id") is int driver && driver >= 0 && Index("avg_ms") >= 0 && Index("samples") >= 0)
-        {
-            var proof = await Proof("""
-                WITH ranked AS (
-                  SELECT driver_id,lap_ms,ROW_NUMBER() OVER(PARTITION BY driver_id ORDER BY lap_ms) rn
-                  FROM v_laps WHERE valid=1 AND driver_id IS NOT NULL AND lap_ms>0)
-                SELECT driver_id,AVG(lap_ms) FROM ranked WHERE rn<=3 GROUP BY driver_id HAVING COUNT(*)=3
-                """);
-            foreach (var r in result.Rows.Take(3))
-            {
-                if (r[driver] is long id && Number(r[Index("samples")]) == 3 && Number(r[Index("avg_ms")]) is double ms &&
-                    proof.Rows.Any(p => Equals(p[0], id) && Number(p[1]) is double pm && Math.Abs(pm - ms) <= .0001))
-                {
-                    facts["driver" + id] = en ? $"Driver {id}, best three valid laps average {Lap(ms)}."
-                        : $"車手代號 {id}，最快三個有效圈平均 {Lap(ms)}。";
-                    groundingTokens.Add(Lap(ms));
-                }
-            }
-            if (facts.Count > 0)
-                return BuildBundle(result, facts, extraAllowed, groundingTokens, en);
-        }
+        // Aggregate evidence belongs to the query that chose its rows, not a second, fixed window.
+        var statistics = Statistics(result, snapshot, samples, question, en, witness);
+        if (statistics != null) return statistics;
 
         int lapNo = Origin("lap_no"), lapTime = Origin("lap_ms"), entry = Origin("entry_id");
         int turn = Origin("turn_id"), elapsed = Origin("elapsed_ms"), stamp = Origin("at_ms"), gap = Origin("gap_ms");
 
-        // 3. Front-car corner loss (when not explicitly querying the car behind).
-        bool asksBehindCorner = result.Sql?.Contains("is_class_behind", StringComparison.OrdinalIgnoreCase) == true;
-        if (!asksBehindCorner && turn >= 0 && Index("loss_ms") >= 0 && Index("samples") >= 0)
-        {
-            var proof = await Proof("""
-                SELECT m.turn_id,AVG(m.player_ms-m.rival_ms),COUNT(*) FROM v_matched_corners m
-                JOIN v_cars_now c ON m.rival_id=c.entry_id WHERE c.is_class_ahead=1
-                  AND m.comparable_lap_rank<=5 AND m.reliable=1
-                GROUP BY m.turn_id HAVING COUNT(*)>=3 ORDER BY 2 DESC,1 LIMIT 1
-                """);
-            if (proof.Rows.Count == 1 && proof.Rows[0] is [string id, double loss, long n] &&
-                result.Rows.Any(row => Equals(row[turn], id) && Number(row[Index("samples")]) == n &&
-                    Number(row[Index("loss_ms")]) is double actualLoss && Math.Abs(actualLoss - loss) <= .001))
-            {
-                facts["corner_loss"] = loss <= 0
-                    ? en ? "No confirmed corner advantage for the car ahead." : "未發現前車有明顯優勢的彎道。"
-                    : en ? $"Biggest loss to the car ahead: {id}, {loss / 1000:0.000} seconds over {n} samples on average."
-                        : $"前車在 {id} 優勢最大，{n} 次平均快 {loss / 1000:0.000} 秒。";
-                if (loss > 0)
-                {
-                    requiredCornerId = id;
-                    groundingTokens.Add(id);
-                    groundingTokens.Add((loss / 1000).ToString("0.000", CultureInfo.InvariantCulture));
-                }
-                return BuildBundle(result, facts, extraAllowed, groundingTokens, en, requiredCornerId);
-            }
-            return SqlEvidenceBundle.Empty;
-        }
-
-        // 4. Individual corner/sector passes.
+        // Individual corner/sector passes.
         if (turn >= 0 && elapsed >= 0 && lapNo >= 0 && entry >= 0)
         {
             foreach (var r in result.Rows.Take(3))
@@ -288,7 +211,7 @@ internal static class SqlRadioEvidence
             }
         }
 
-        // 5. Historical gap or weather points.
+        // Historical gap or weather points.
         if (stamp >= 0)
         {
             foreach (var r in result.Rows.Take(2))
@@ -322,7 +245,7 @@ internal static class SqlRadioEvidence
             }
         }
 
-        // 6. Player lap lists and lap selections (preserves strict window/time/owner integrity).
+        // Player lap lists and lap selections (preserves strict window/time/owner integrity).
         int secondsCol = Array.FindIndex(result.Columns, name => name.ToLowerInvariant() is
             "lap_seconds" or "lap_s" or "lap_time_seconds" or "lap_time_s" or "lap_sec");
         if (lapNo >= 0 && (lapTime >= 0 || secondsCol >= 0) && turn < 0 && elapsed < 0)
@@ -343,7 +266,7 @@ internal static class SqlRadioEvidence
                 throw new RadioEvidenceException("mixed_lap_owners");
         }
 
-        // 7. Opponent laps.
+        // Opponent laps.
         if (facts.Count == 0 && lapNo >= 0 && lapTime >= 0)
         {
             foreach (var r in result.Rows.Take(3))
@@ -361,7 +284,7 @@ internal static class SqlRadioEvidence
             }
         }
 
-        // 8. Generic authorized SQLite query fallback (unlocks v_race_state, v_pit_stops, v_stints,
+        // Generic authorized SQLite query fallback (unlocks v_race_state, v_pit_stops, v_stints,
         // v_weather_now, v_cars_now, v_race_events, custom aggregates, etc. without hardcoded templates).
         if (facts.Count == 0)
         {
@@ -377,7 +300,7 @@ internal static class SqlRadioEvidence
         if (facts.Count == 0)
             return SqlEvidenceBundle.Empty;
 
-        return BuildBundle(result, facts, extraAllowed, groundingTokens, en, requiredCornerId);
+        return BuildBundle(result, facts, extraAllowed, groundingTokens, en);
     }
 
     private static bool IsNullOrZeroAggregate(RaceQueryResult result, int? requestedSamples)
@@ -504,7 +427,7 @@ internal static class SqlRadioEvidence
         }
 
         return new(facts, structured, allowed, groundingTokens.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-            !string.IsNullOrWhiteSpace(requiredCornerId), requiredCornerId);
+            requiredCornerId);
     }
 
     private static void AddAllowedNumbersForCell(List<AllowedNumber> allowed, string colName, string origin, double num)
@@ -671,7 +594,9 @@ internal static class SqlRadioEvidence
     private static bool HasForgedConstantProjection(RaceQueryResult result)
     {
         if (string.IsNullOrWhiteSpace(result.Sql)) return false;
-        var stripped = Regex.Replace(result.Sql, @"--[^\r\n]*|/\*[\s\S]*?\*/|'(?:''|[^'])*'", " ");
+        var stripped = MaskSql(result.Sql);
+        if (Regex.IsMatch(stripped, @"\b(?:avg|sum|total|min|max)\s*\(\s*(?:distinct\s+)?[-+.\d\s*/%()]+\)", RegexOptions.IgnoreCase))
+            return true;
         var selectBody = ExtractTopLevelSelectList(stripped);
         if (selectBody is null) return false;
         var items = SplitTopLevelCommas(selectBody);
@@ -687,14 +612,17 @@ internal static class SqlRadioEvidence
             if (!Regex.IsMatch(expr, @"\d")) continue;
             // Check whether the expression references any column, aggregate function, or *.
             var withoutNumeric = Regex.Replace(expr, @"\b\d+(?:\.\d+)?\b", " ");
-            if (!Regex.IsMatch(withoutNumeric, @"[A-Za-z_*]"))
+            if (!Regex.IsMatch(withoutNumeric, @"[A-Za-z_]"))
                 return true;
         }
         return false;
     }
 
-    private static string? ExtractTopLevelSelectList(string sql)
+    private static string? ExtractTopLevelSelectList(string sql) => ExtractTopLevelSelectList(sql, out _);
+
+    private static string? ExtractTopLevelSelectList(string sql, out int end)
     {
+        end = sql.Length;
         int depth = 0;
         int selectEnd = -1;
         for (int i = 0; i < sql.Length; i++)
@@ -713,7 +641,7 @@ internal static class SqlRadioEvidence
                 continue;
             }
             if (selectEnd >= 0 && (MatchWord(sql, i, "FROM") || MatchWord(sql, i, "UNION") || MatchWord(sql, i, "WHERE") || c == ';'))
-                return sql[selectEnd..i];
+                return sql[selectEnd..(end = i)];
         }
         return selectEnd >= 0 ? sql[selectEnd..] : null;
     }
@@ -753,7 +681,7 @@ internal static class SqlRadioEvidence
         bool en,
         Func<string, Task<RaceQueryResult>> proof)
     {
-        if (result.Rows.Count > 10) throw new RadioEvidenceException("lap_list_too_long");
+        // The SQLite row/byte limits already bound this list. Keep the local radio fallback short.
         var laps = new HashSet<long>();
         foreach (var row in result.Rows)
             if (row[lapNo] is not long lap || lap < 0 || !laps.Add(lap))
@@ -806,7 +734,10 @@ internal static class SqlRadioEvidence
             answers.Add(en ? $"lap {lap}: {formatted}" : $"第 {lap} 圈 {formatted}");
             tokens.Add(formatted);
         }
-        var text = (en ? "Your laps: " : "你的圈速：") + string.Join(en ? ", " : "，", answers) + (en ? "." : "。");
+        var text = answers.Count <= 10
+            ? (en ? "Your laps: " : "你的圈速：") + string.Join(en ? ", " : "，", answers) + (en ? "." : "。")
+            : (en ? $"{answers.Count} laps returned. First three: " : $"共 {answers.Count} 圈，先報前三筆：") +
+                string.Join(en ? ", " : "，", answers.Take(3)) + (en ? "." : "。");
         return (text, requestedWindowCount, tokens);
     }
 }

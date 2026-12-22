@@ -186,6 +186,7 @@ No rigid voice scripts—speak naturally in English or Chinese and ask brief fol
 #### 4. Corner Reports & 260-Track Coverage
 - Includes **260 iRacing track/layout entries and 2,283 corner and landmark records** (separate layouts at the same circuit count individually).
 - Combines 60 Hz landmark observations with SQLite `v_matched_corners` to name exact corners or landmarks on demand and in proactive alerts.
+- **SQL history questions**: Without a specified scope, the model is prompted to use the last 5 valid laps for recent lap pace or up to 5 matched passes per corner for adjacent cars (minimum 3). Ask for a different window, stint or race, e.g. “Where was the car ahead faster over the last 10 laps?” or “Average my last 20 valid laps excluding the fastest and slowest 3 each.” Sample counts reflect the filtered set. This default does not change local best-pass comparisons, target pace or automatic reports.
 
 #### 5. Specific Cars & Same-Class Opponents
 - Query by class rank, car number, or explicit identity: *"What was the class leader's last lap?"*, *"What is the gap between P1 and P2?"*, *"Who is driving car number 12?"*, *"Is the car ahead on dry or wet tyres?"*, *"Is third place in our class in the pits?"*

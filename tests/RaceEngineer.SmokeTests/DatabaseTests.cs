@@ -165,6 +165,9 @@ internal static class DatabaseTests
             """{"tool":"sql","sql":"SELECT AVG(lap_ms) AS avg_ms, COUNT(lap_ms) AS samples FROM (SELECT lap_ms FROM v_player_laps WHERE valid=1 ORDER BY lap_no DESC LIMIT 3)","samples":3,"window":"recent_valid"}""",
             """{"refs":["avg_ms"],"answer":"Average 1:36.500. Box now."}""");
         Check(q.Answer.Contains("1:36.500") && !q.Answer.Contains("Box") && q.UsedCloudModel,q.Answer+q.ModelFailure);
+        var wrongWindow=await Ask("Average last two valid laps?","en",
+            """{"tool":"sql","sql":"SELECT AVG(lap_ms) AS avg_ms, COUNT(*) AS samples FROM (SELECT lap_ms FROM v_player_laps WHERE valid=1 ORDER BY lap_no ASC LIMIT 2)","samples":2,"window":"recent_valid"}""");
+        Check(!wrongWindow.UsedCloudModel && wrongWindow.ModelFailure=="window_mismatch",wrongWindow.ModelFailure??wrongWindow.Answer);
         var list=await Ask("最近三圈排除黃旗和進出站後哪幾圈最快？","zh-HK",
             """{"tool":"sql","sql":"WITH recent AS (SELECT lap_no,lap_ms,yellow,in_lap,out_lap FROM v_player_laps WHERE completed=1 ORDER BY lap_no DESC LIMIT 3) SELECT lap_no,lap_ms FROM recent WHERE yellow=0 AND in_lap=0 AND out_lap=0 AND lap_ms>0 ORDER BY lap_ms,lap_no LIMIT 5"}""",
             """{"refs":["selected_laps"]}""");
@@ -211,6 +214,93 @@ internal static class DatabaseTests
         model.WhenAsked=()=>app.Disconnect();
         var disconnected=await Ask("Fuel?","en","""{"refs":["fuel_now"],"answer":"24.3 liters."}""");
         Check(!disconnected.Answer.Contains("24.3"),"late reply");
+    }
+
+    public static async Task FlexibleStatistics()
+    {
+        var db = new RaceDatabase(Folder());
+        var s = Frame() with { Lap = 21 };
+        var model = new Scripted();
+        await using var app = new RaceInteractionCoordinator(() => s, provider: model, database: db);
+        app.Observe(s);
+        for (int n = 1; n <= 20; ++n)
+        {
+            foreach (int car in new[] { 0, 4 })
+            {
+                // Outliers on the slow side make the trimmed and untrimmed means different.
+                double time = 90 + n * .1 + (n > 17 ? 10 : 0) + car;
+                db.RecordLap(new(car, n, n <= 10 ? 1 : 2, (n - 1) % 10 + 1, time, true, "Dry",
+                    car == 0 ? 73461 : 888, "PRIVATE DRIVER", null, null, null, 0, false, s.Timestamp));
+                db.RecordPass(new(car, n, "T1", car == 0 ? 2.4 : n > 15 ? 2.1 : 2.4, s.Timestamp, false));
+                db.RecordPass(new(car, n, "T2", car == 0 ? 2.4 : 2.2, s.Timestamp, false));
+            }
+        }
+
+        async Task<EngineerReply> Ask(string question, string sql, string answer = "", bool reject = false)
+        {
+            s = s with { Timestamp = DateTimeOffset.UtcNow };
+            app.Observe(s);
+            model.Outputs = new([JsonSerializer.Serialize(new { tool = "sql", sql }),
+                JsonSerializer.Serialize(new { refs = new[] { "sql_result" }, answer })]);
+            var reply = await app.AnswerDriverQuestionAsync(question, s, true, "en");
+            Check(reject ? !reply.UsedCloudModel && model.Outputs.Count == 1 :
+                reply.UsedCloudModel && model.Outputs.Count == 0,
+                question + ": " + reply.ModelFailure + " / " + reply.Answer);
+            return reply;
+        }
+
+        const string trimmed = """
+            WITH recent AS (SELECT lap_no, lap_ms FROM v_player_laps WHERE valid=1 AND completed=1
+                ORDER BY lap_no DESC LIMIT 20),
+            ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY lap_ms,lap_no) AS rn, COUNT(*) OVER () AS total FROM recent)
+            SELECT AVG(lap_ms) AS trimmed_pace_ms, COUNT(*) AS samples
+            FROM ranked WHERE total=20 AND rn BETWEEN 4 AND total-3
+            """;
+        const string spoken = "Your average over the remaining 14 laps was 1:31.050.";
+        var mean = await Ask("最近20個有效圈去掉最快和最慢各3圈，平均是多少？", trimmed, spoken);
+        Check(mean.Answer == spoken, "trimmed average / custom alias: " + mean.Answer);
+        await Ask("最近30個有效圈去掉最快和最慢各3圈，平均是多少？", trimmed, reject: true);
+        await Ask("Last 5 valid laps average?", "SELECT AVG(lap_ms) FROM (SELECT lap_ms FROM v_player_laps WHERE valid=1 ORDER BY lap_no ASC LIMIT 5)", reject: true);
+        var corrected = await Ask("Trim both ends and average the rest.", trimmed, "Your average was 1:32.550. Box now.");
+        Check(corrected.Answer.Contains("1:31.050") && !corrected.Answer.Contains("Box"), corrected.Answer);
+
+        var drivers = await Ask("Rank each driver's four fastest laps.", """
+            WITH ranked AS (SELECT driver_id,lap_ms,ROW_NUMBER() OVER (PARTITION BY driver_id ORDER BY lap_ms) rn
+                FROM v_laps WHERE valid=1)
+            SELECT driver_id,AVG(lap_ms) avg_ms,COUNT(*) samples FROM ranked WHERE rn<=4
+            GROUP BY driver_id HAVING COUNT(*)=4 ORDER BY avg_ms
+            """);
+        Check(drivers.Answer.Contains("1:30.250") && drivers.Answer.Contains("1:34.250") &&
+            !drivers.Answer.Contains("three"), drivers.Answer);
+        var stints = await Ask("Compare my stint averages.", """
+            SELECT l.stint,AVG(l.lap_ms) AS pace_ms, COUNT(*) AS samples
+            FROM v_player_laps l JOIN v_entries e USING(entry_id) WHERE l.valid=1
+            GROUP BY l.stint ORDER BY l.stint
+            """);
+        Check(stints.Answer.Contains("Stint 1") && stints.Answer.Contains("1:30.550") &&
+            stints.Answer.Contains("Stint 2") && stints.Answer.Contains("1:34.550"), stints.Answer);
+        await Ask("Last 30 valid laps average?", "SELECT AVG(lap_ms) FROM v_player_laps WHERE valid=1", reject: true);
+        await Ask("My average?", "SELECT AVG(lap_ms), COUNT(*)+1 AS samples FROM v_player_laps", reject: true);
+
+        const string corners = """
+            SELECT turn_id,AVG(player_ms-rival_ms) loss_ms,COUNT(*) samples FROM v_matched_corners
+            WHERE is_class_ahead=1 AND reliable=1 AND comparable_lap_rank<=10
+            GROUP BY turn_id HAVING COUNT(*)>=3 ORDER BY loss_ms DESC LIMIT 1
+            """;
+        var five = await Ask("Where am I losing the most to the car ahead?", corners.Replace("<=10", "<=5"));
+        var ten = await Ask("前車最近10圈在哪個彎優勢最大？", corners, "We are faster at T2 by 0.200 seconds.");
+        Check(five.Answer.Contains("T1") && five.Answer.Contains("0.300"), five.Answer);
+        Check(ten.Answer.Contains("T2") && ten.Answer.Contains("0.200") && !ten.Answer.Contains("We are faster"), ten.Answer);
+        const string correct = "The car ahead is 0.200 seconds faster through T2.";
+        var natural = await Ask("Which corner over the last ten laps?", corners.Replace("loss_ms", "delta_ms"), correct);
+        Check(natural.Answer == correct, natural.Answer);
+        await Ask("後車最近十圈在哪個彎佔優？", corners, reject: true);
+        var race = await Ask("Compare the car ahead over the whole race.", corners.Replace(" AND comparable_lap_rank<=10", ""));
+        Check(race.Answer.Contains("20 laps") && race.Answer.Contains("T2"), race.Answer);
+        await Ask("前車最近10圈在哪個彎優勢最大？", corners.Replace("<=10", "<=5"), reject: true);
+        await Ask("Where is the car ahead faster?", corners.Replace("<=10", "<=2").Replace(">=3", ">=1"), reject: true);
+        await Ask("My average?", "SELECT AVG(123456) avg_ms, COUNT(*) samples FROM v_player_laps", reject: true);
+        await Ask("My average?", "WITH f AS (SELECT 123456 AS lap_ms FROM v_player_laps) SELECT AVG(lap_ms) avg_ms FROM f", reject: true);
     }
 
     public static async Task Acknowledgements()
@@ -497,6 +587,7 @@ internal static class DatabaseTests
         public Task<string>? FinalResponse;
         public Task<string> QueryRaceAsync(string instructions,string body,CancellationToken token)
         {
+            Check(!body.Contains("__radio_"), "internal verification columns leaked");
             Check(!body.Contains("PRIVATE DRIVER") && !body.Contains("73461"),"private data");
             WhenAsked?.Invoke();
             if (FinalResponse!=null && body.Contains("\"final\":true")) return FinalResponse;

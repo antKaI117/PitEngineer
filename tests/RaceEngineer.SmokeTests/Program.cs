@@ -171,6 +171,7 @@ var tests = new List<(string Name, Func<Task> Run)>
     ("SQLite permission, budget and recovery", DatabaseTests.Guards),
     ("SQLite archive, reconnect, restart and incompatible file", DatabaseTests.Recovery),
     ("Dual SQLite radio evidence and fallback", DatabaseTests.Radio),
+    ("SQLite flexible windows, trimmed means, grouped drivers and adjacent corners", DatabaseTests.FlexibleStatistics),
     ("SQLite player lap lists, units, validity and safe diagnostics", DatabaseTests.LapLists),
     ("Second-turn radio acknowledgements, timing and cancellation", DatabaseTests.Acknowledgements),
     ("Scheduled rear alert hysteresis and session reset", DatabaseTests.Reminder),

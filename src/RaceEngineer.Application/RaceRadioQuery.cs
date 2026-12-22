@@ -56,12 +56,12 @@ internal sealed class RaceRadioQuery(IRaceDatabase database, StrategyEngine stra
         Every number in answer must come strictly from your cited quick facts or sqlResult rows (use the supplied display formats). No invented numbers or unauthorized pit instructions. Never replace a missing car.
         To query session history or live SQLite views, return {"tool":"sql","sql":"one SQLite SELECT or WITH ... SELECT"}.
         One read-only query, <=100 rows, no writes, private tables, pragmas, or invented constants. Positive gap_ms means ahead of player.
-        For front car corner loss use v_matched_corners WHERE is_class_ahead=1 AND reliable=1 AND comparable_lap_rank<=5,
-        returning turn_id, AVG(player_ms-rival_ms) AS loss_ms and COUNT(*) AS samples, HAVING COUNT(*)>=3.
-        To compare fastest three by driver return driver_id, AVG(lap_ms) AS avg_ms and COUNT(*) AS samples.
-        For the player's last N completed laps (including invalid laps) use SELECT lap_no,lap_ms FROM v_player_laps WHERE completed=1 ORDER BY lap_no DESC LIMIT N. Add AND valid=1 only for valid laps.
-        Return original milliseconds (lap_ms), not formatted strings. On the final turn after SQL, cite derived keys (such as selected_laps, lap0, corner_loss, avg_ms, or sql_result) and answer the exact question directly using sqlResult.
-        For mean/best/worst over valid player laps return AVG/MIN/MAX(lap_ms) AS avg_ms/best_ms/worst_ms and COUNT(lap_ms) AS samples, and set "samples":N and "window":"recent_valid" or "fastest_valid" in your tool request.
+        For custom filters, lap ranges, grouping or ranking, use SQL instead of substituting a quick estimate. CTEs, joins, subqueries, aggregates and window functions are supported.
+        Follow the requested scope, including a whole stint or race. Only when no scope is given, default recent pace to the last 5 valid laps and adjacent corner comparisons to the last 5 comparable passes per turn. Never assume 5 for all queries.
+        For lap statistics use original lap_ms, valid=1 and completed=1 unless asked otherwise. Select the window BEFORE trimming/ranking. Return COUNT(lap_ms) AS samples AFTER filters per group. For exact N, ensure all N exist before trimming. Do not send window/samples metadata.
+        For adjacent corner comparisons use v_matched_corners, reliable=1, the correct is_class_ahead=1 or is_class_behind=1, comparable_lap_rank<=N for recent N. Group by turn_id with AVG(player_ms-rival_ms) AS loss_ms, COUNT(*) AS samples, HAVING COUNT(*)>=3. Positive means rival faster. Use descending loss for biggest disadvantage.
+        Use meaningful aliases with units (_ms for milliseconds); include grouping keys. Return lap_no and lap_ms for individual laps. For valid laps add valid=1, for completed laps including invalid use completed=1.
+        Final turn: cite IDs actually supplied in derived. The ID sql_result may cite the SQL result. Report actual sample counts only, never invent missing samples or treat a subset as the whole window.
         Other tools: {"tool":"schema"}, {"tool":"quick"}, {"tool":"track"} for current circuit,
         {"tool":"schedule","seconds":1.5} only for an explicit request to alert when same-class rear gap falls below threshold.
         No tool allowed on final turn. If data is genuinely absent, return {"refs":[],"answer":"brief unavailable statement with no numbers"}.
@@ -336,11 +336,13 @@ internal sealed class RaceRadioQuery(IRaceDatabase database, StrategyEngine stra
                     case "sql" when turn.Sql != null:
                         sqlShape = SqlLogShape(turn.Sql);
                         sqlPhase = "execute";
-                        query = await database.ReadAsync(revision, s, calculations, turn.Sql, token);
+                        var plan = SqlRadioEvidence.Plan(turn.Sql, turn.Samples, turn.Window, question);
+                        var raw = await database.ReadAsync(revision, s, calculations, plan.Sql, token);
                         sqlPhase = "verify";
+                        (query, var witness) = plan.Unpack(raw);
                         if (query.CoverageGap) throw new RadioEvidenceException("incomplete_history");
                         if (query.Rows.Count == 0) throw new RadioEvidenceException("no_rows");
-                        sqlBundle = await SqlRadioEvidence.VerifyAsync(database, s, calculations, query, turn.Samples, turn.Window, en, token, question);
+                        sqlBundle = await SqlRadioEvidence.VerifyAsync(database, s, calculations, query, turn.Samples, en, token, question, witness);
                         derived = sqlBundle.DerivedFacts;
                         if (derived.Count == 0) throw new RadioEvidenceException("no_verified_facts");
                         fallback.RecordExternalExchange("driver_query", "sql", modelName, SqlLog(), null, "verified", query.Elapsed);
@@ -376,6 +378,9 @@ internal sealed class RaceRadioQuery(IRaceDatabase database, StrategyEngine stra
             var refreshedCtx = Quick(question, current!, language, Project(current!), HasObservedPositiveFuel(current!));
             var refreshed = refreshedCtx.Facts;
             var ids = (turn.Refs ?? []).Where(x => x != null).Distinct().Take(3).ToArray();
+            if (query != null && derived.ContainsKey("sql_result"))
+                ids = ids.Select(id => query.Columns.Contains(id, StringComparer.OrdinalIgnoreCase) &&
+                    !refreshed.ContainsKey(id) ? "sql_result" : id).Distinct().ToArray();
             if (query != null && derived.Count > 0 && ids.Contains("sql_result") && !derived.ContainsKey("sql_result"))
             {
                 ids = ids.SelectMany(id => id == "sql_result" ? derived.Keys.Take(3) : [id])
@@ -415,8 +420,9 @@ internal sealed class RaceRadioQuery(IRaceDatabase database, StrategyEngine stra
                 if (derived.TryGetValue(id, out var history))
                 {
                     if (s.Lap != current!.Lap || s.ActiveDriverUserId != current.ActiveDriverUserId ||
-                        id == "corner_loss" && (RaceScope.Adjacent(s, true)?.CarIndex != RaceScope.Adjacent(current, true)?.CarIndex ||
-                            RaceScope.Adjacent(s, true)?.DriverUserId != RaceScope.Adjacent(current, true)?.DriverUserId) ||
+                        sqlBundle.RivalAhead is bool front &&
+                            (RaceScope.Adjacent(s, front)?.CarIndex != RaceScope.Adjacent(current, front)?.CarIndex ||
+                             RaceScope.Adjacent(s, front)?.DriverUserId != RaceScope.Adjacent(current, front)?.DriverUserId) ||
                         id.StartsWith("lap", StringComparison.Ordinal) && s.Opponents.Any(c =>
                             !current.Opponents.Any(x => x.CarIndex == c.CarIndex && x.ClassPosition == c.ClassPosition)))
                         return Unavailable();
@@ -461,7 +467,9 @@ internal sealed class RaceRadioQuery(IRaceDatabase database, StrategyEngine stra
                 selectedTools,
                 groundingTokens,
                 hasConcreteFallbackNumbers,
-                usedSqlDerived && sqlBundle.HasRequiredCornerLoss ? sqlBundle.RequiredCornerId : null);
+                usedSqlDerived ? sqlBundle.RequiredCornerId : null,
+                usedSqlDerived ? sqlBundle.CornerLossMs : null,
+                usedSqlDerived ? sqlBundle.RivalAhead : null);
 
             if (!SameRun(latest())) return Unavailable();
             var outcome = acceptedModelWording ? "model wording verified" : "local wording, model references";
